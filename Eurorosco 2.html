@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EL ROSCO EUROPEO - Juego Educativo</title>
+    <style>
+        :root {
+            --eu-blue: #003399;
+            --eu-yellow: #FFCC00;
+            --bg-dark: #050a18;
+            --correct: #2ecc71;
+            --incorrect: #e74c3c;
+            --white: #ffffff;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--white);
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background-image: radial-gradient(circle at center, #0a1941 0%, #050a18 100%);
+        }
+
+        /* --- FONDO DE PARTÍCULAS --- */
+        #particles-js {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        .container {
+            position: relative;
+            z-index: 10;
+            width: 100%;
+            max-width: 950px;
+            text-align: center;
+            padding: 20px;
+        }
+
+        /* --- PANTALLAS --- */
+        #start-screen, #settings-screen, #game-screen, #final-screen, #victory-screen {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            animation: fadeIn 0.8s ease;
+        }
+
+        h1.title {
+            font-size: 3.5rem;
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: 5px;
+            margin-bottom: 2rem;
+            color: var(--white);
+            text-shadow: 0 0 20px var(--eu-blue), 0 0 40px var(--eu-blue);
+            animation: glow 2s ease-in-out infinite alternate;
+        }
+
+        .btn {
+            background: transparent;
+            border: 2px solid var(--eu-yellow);
+            color: var(--white);
+            padding: 15px 40px;
+            font-size: 1.2rem;
+            margin: 10px;
+            cursor: pointer;
+            border-radius: 5px;
+            transition: all 0.3s ease;
+            width: 210px;
+            text-transform: uppercase;
+            font-weight: bold;
+        }
+
+        .btn:hover {
+            background: var(--eu-yellow);
+            color: var(--bg-dark);
+            box-shadow: 0 0 15px var(--eu-yellow);
+            transform: scale(1.05);
+        }
+
+        /* Botón abandonar específico */
+        .btn-abandon {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            padding: 10px 20px;
+            font-size: 1rem;
+            width: auto;
+            border-color: #95a5a6;
+            color: #95a5a6;
+        }
+        .btn-abandon:hover {
+            background: var(--incorrect);
+            border-color: var(--incorrect);
+            color: white;
+            box-shadow: 0 0 15px var(--incorrect);
+        }
+
+        /* --- UI DEL JUEGO --- */
+        .game-layout {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+            margin-top: 40px; /* Espacio para los botones superiores */
+        }
+
+        #letter-indicator {
+            font-size: 1.8rem;
+            font-weight: 800;
+            color: var(--eu-yellow);
+            margin-bottom: 5px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            text-shadow: 0 0 10px rgba(255, 204, 0, 0.5);
+        }
+
+        #question-display {
+            font-size: 1.6rem;
+            font-weight: 600;
+            min-height: 90px;
+            max-width: 800px;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            line-height: 1.4;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* --- ROSCO --- */
+        .rosco-container {
+            position: relative;
+            width: 420px;
+            height: 420px;
+            margin: 10px auto 25px auto;
+            border-radius: 50%;
+        }
+
+        .letter {
+            position: absolute;
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            font-size: 1.3rem;
+            border: 2px solid rgba(255,255,255,0.3);
+            transition: all 0.4s ease;
+            background: var(--bg-dark);
+        }
+
+        .active-letter {
+            transform: scale(1.35);
+            box-shadow: 0 0 25px var(--white);
+            border-color: var(--white);
+            z-index: 100;
+            animation: pulse 1.5s infinite alternate;
+        }
+
+        /* --- INPUT --- */
+        #answer-input {
+            background: rgba(255,255,255,0.1);
+            border: 2px solid var(--eu-blue);
+            padding: 15px;
+            color: white;
+            font-size: 1.3rem;
+            width: 320px;
+            border-radius: 5px;
+            margin-bottom: 15px;
+            outline: none;
+            text-align: center;
+            transition: border-color 0.3s;
+        }
+
+        #answer-input:focus {
+            border-color: var(--eu-yellow);
+            box-shadow: 0 0 10px rgba(255, 204, 0, 0.3);
+        }
+
+        .timer {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: var(--eu-yellow);
+            text-shadow: 0 0 10px rgba(255, 204, 0, 0.4);
+        }
+
+        /* --- FEEDBACK --- */
+        .feedback {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 3.5rem;
+            font-weight: 900;
+            display: none;
+            z-index: 200;
+            text-shadow: 0 0 20px rgba(0,0,0,0.8);
+        }
+
+        /* --- ANIMACIONES --- */
+        .shake { animation: shake 0.5s; }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-12px); }
+            75% { transform: translateX(12px); }
+        }
+
+        @keyframes glow {
+            from { text-shadow: 0 0 10px #fff, 0 0 20px var(--eu-blue); }
+            to { text-shadow: 0 0 20px #fff, 0 0 40px var(--eu-blue); }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes pulse {
+            from { box-shadow: 0 0 15px rgba(255,255,255,0.6); }
+            to { box-shadow: 0 0 30px rgba(255,255,255,1); }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="particles-js"></div>
+
+    <div class="container">
+        
+        <div id="start-screen" style="display: flex;">
+            <h1 class="title">EL ROSCO EUROPEO</h1>
+            <button class="btn" onclick="startGame()">JUGAR</button>
+            <button class="btn" onclick="toggleScreen('start-screen', 'settings-screen')">AJUSTES</button>
+        </div>
+
+        <div id="settings-screen">
+            <h1 class="title">AJUSTES</h1>
+            <div style="margin-bottom: 20px; font-size: 1.5rem; line-height: 2.5;">
+                <p>Música: <button class="btn" id="music-btn" onclick="toggleMusic()" style="width: 90px; padding: 10px;">ON</button></p>
+                <p>Sonido: <button class="btn" id="sound-btn" onclick="toggleSound()" style="width: 90px; padding: 10px;">ON</button></p>
+            </div>
+            <button class="btn" onclick="toggleScreen('settings-screen', 'start-screen')">VOLVER</button>
+        </div>
+
+        <div id="game-screen">
+            <button class="btn btn-abandon" onclick="abandonGame()">ABANDONAR</button>
+            
+            <div class="timer" id="timer">40</div>
+            
+            <div class="game-layout">
+                <div id="letter-indicator">CON LA A</div>
+                <div id="question-display">CARGANDO PREGUNTA...</div>
+                
+                <div class="rosco-container" id="rosco">
+                    <div class="feedback" id="feedback">CORRECTO</div>
+                </div>
+
+                <div id="input-area">
+                    <input type="text" id="answer-input" placeholder="Escribe tu respuesta aquí..." autocomplete="off">
+                    <br>
+                    <button class="btn" onclick="checkAnswer()">RESPONDER</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="final-screen">
+            <h1 class="title">RESULTADOS</h1>
+            <div id="results-data" style="font-size: 1.5rem; margin-bottom: 30px; line-height: 2;"></div>
+            <div style="display: flex; gap: 10px;">
+                <button class="btn" onclick="resetGameValues(); startGame();">VOLVER A JUGAR</button>
+                <button class="btn" onclick="exitToMenu('final-screen')">SALIR</button>
+            </div>
+        </div>
+
+        <div id="victory-screen">
+            <h1 class="title" style="color: var(--eu-yellow); text-shadow: 0 0 25px var(--correct);">¡ENHORABUENA!</h1>
+            <p style="font-size: 1.8rem; margin-bottom: 30px; color: var(--correct); font-weight: bold;">
+                ¡Has completado el Rosco Europeo a la perfección sin ningún fallo!
+            </p>
+            <div style="display: flex; gap: 10px;">
+                <button class="btn" onclick="resetGameValues(); startGame();">VOLVER A JUGAR</button>
+                <button class="btn" onclick="exitToMenu('victory-screen')">SALIR</button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        let musicEnabled = true;
+        let soundEnabled = true;
+
+        function playTone(freq, type, duration) {
+            if(!soundEnabled) return;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + duration);
+        }
+
+        const sounds = {
+            correct: () => { playTone(523.25, 'sine', 0.4); setTimeout(() => playTone(659.25, 'sine', 0.4), 100); },
+            incorrect: () => { playTone(130, 'sawtooth', 0.5); },
+            click: () => { playTone(440, 'triangle', 0.08); },
+            timeout: () => { playTone(180, 'square', 0.8); }
+        };
+
+        let musicInterval;
+        function startBgMusic() {
+            if(!musicEnabled || musicInterval) return;
+            const notas = [261.63, 329.63, 392.00, 440.00];
+            let i = 0;
+            musicInterval = setInterval(() => {
+                playTone(notas[i % notas.length], 'sine', 1.2);
+                i++;
+            }, 2500);
+        }
+
+        function stopBgMusic() {
+            clearInterval(musicInterval);
+            musicInterval = null;
+        }
+    </script>
+
+    <script>
+        const questions = [
+            { l: 'A', p: 'País europeo cuya capital es Atenas.', a: 'GRECIA', mode: 'CONTIENE' },
+            { l: 'B', p: 'País cuya capital es Bruselas y actúa como el corazón administrativo de la UE.', a: 'BELGICA', mode: 'EMPIEZA POR' },
+            { l: 'C', p: 'Famoso monumento romano situado en Italia, considerado una maravilla del mundo.', a: 'COLISEO', mode: 'EMPIEZA POR' },
+            { l: 'D', p: 'Segundo río más largo de Europa, que fluye desde la Selva Negra hasta el Mar Negro.', a: 'DANUBIO', mode: 'EMPIEZA POR' },
+            { l: 'E', p: 'Moneda oficial compartida por la gran mayoría de Estados miembros de la UE.', a: 'EURO', mode: 'EMPIEZA POR' },
+            { l: 'F', p: 'País vecino conocido por el Museo del Louvre, la Torre Eiffel y su gran gastronomía.', a: 'FRANCIA', mode: 'EMPIEZA POR' },
+            { l: 'G', p: 'Estado centroeuropeo que cuenta con la mayor población dentro de la UE; su capital es Berlín.', a: 'ALEMANIA', mode: 'CONTIENE' },
+            { l: 'H', p: 'País de Europa central con capital en la histórica ciudad de Budapest.', a: 'HUNGRIA', mode: 'EMPIEZA POR' },
+            { l: 'I', p: 'Península del sur de Europa con forma de bota, cuna del Imperio Romano.', a: 'ITALIA', mode: 'EMPIEZA POR' },
+            { l: 'J', p: 'Apellido del político español que ejerce como Alto Representante para Asuntos Exteriores de la UE.', a: 'BORRELL', mode: 'CONTIENE' },
+            { l: 'K', p: 'Gran ciudad y capital de Ucrania, situada a orillas del río Dniéper.', a: 'KIEV', mode: 'EMPIEZA POR' },
+            { l: 'L', p: 'Capital y ciudad más grande de Portugal, situada en la desembocadura del río Tajo.', a: 'LISBOA', mode: 'EMPIEZA POR' },
+            { l: 'M', p: 'Pequeño país insular en el mar Mediterráneo que forma parte de la UE desde 2004.', a: 'MALTA', mode: 'EMPIEZA POR' },
+            { l: 'N', p: 'País del norte de Europa que, aunque no es miembro de la UE, pertenece al espacio Schengen.', a: 'NORUEGA', mode: 'EMPIEZA POR' },
+            { l: 'Ñ', p: 'Estado del sur de Europa del que forman parte las Islas Baleares y las Islas Canarias.', a: 'ESPAÑA', mode: 'CONTIENE' },
+            { l: 'O', p: 'Ciudad nórdica que ostenta la capitalidad del Reino de Noruega.', a: 'OSLO', mode: 'EMPIEZA POR' },
+            { l: 'P', p: 'País de origen de célebres personajes como Marie Curie y Chopin; su capital es Varsovia.', a: 'POLONIA', mode: 'EMPIEZA POR' },
+            { l: 'Q', p: 'Gran potencia insular europea que abandonó la UE de forma oficial tras el Brexit.', a: 'REINO UNIDO', mode: 'CONTIENE' },
+            { l: 'R', p: 'La mítica "Ciudad Eterna", capital de la República Italiana.', a: 'ROMA', mode: 'EMPIEZA POR' },
+            { l: 'S', p: 'Nación escandinava conocida globalmente por marcas como IKEA o los coches Volvo.', a: 'SUECIA', mode: 'EMPIEZA POR' },
+            { l: 'T', p: 'Localidad de los Países Bajos donde se firmó en 1992 el tratado constitutivo de la UE.', a: 'MAASTRICHT', mode: 'CONTIENE' },
+            { l: 'U', p: 'Comunidad política y económica compuesta por 27 países del continente europeo.', a: 'UNION EUROPEA', mode: 'EMPIEZA POR' },
+            { l: 'V', p: 'Espectacular ciudad del norte de Italia célebre por sus góndolas, canales y puentes.', a: 'VENECIA', mode: 'EMPIEZA POR' },
+            { l: 'W', p: 'Ciudad de Europa del Este que ostenta la capitalidad de Polonia.', a: 'VARSOVIA', mode: 'CONTIENE' },
+            { l: 'X', p: 'Uno de los estados fundadores de la UE, pequeño ducado situado entre Alemania, Francia y Bélgica.', a: 'LUXEMBURGO', mode: 'CONTIENE' },
+            { l: 'Y', p: 'Antiguo estado federado de los Balcanes que acabó fragmentado en países como Croacia o Eslovenia.', a: 'YUGOSLAVIA', mode: 'EMPIEZA POR' },
+            { l: 'Z', p: 'Ciudad histórica que funciona como la capital de la República de Croacia.', a: 'ZAGREB', mode: 'EMPIEZA POR' }
+        ];
+
+        let currentIndex = 0;
+        let score = 0;
+        let mistakes = 0;
+        let timerVal = 40; // Modificado a 40 segundos
+        let timerInterval;
+
+        function initRosco() {
+            const rosco = document.getElementById('rosco');
+            // Limpiar rosco por si ya había uno previo
+            const existingLetters = rosco.querySelectorAll('.letter');
+            existingLetters.forEach(el => el.remove());
+
+            const total = questions.length;
+            const radius = 185; 
+
+            questions.forEach((q, i) => {
+                const angle = (i * (360 / total) - 90) * (Math.PI / 180);
+                const x = Math.round(210 + radius * Math.cos(angle)) - 21;
+                const y = Math.round(210 + radius * Math.sin(angle)) - 21;
+
+                const div = document.createElement('div');
+                div.className = 'letter';
+                div.id = `letter-${i}`;
+                div.innerText = q.l;
+                div.style.left = `${x}px`;
+                div.style.top = `${y}px`;
+                
+                if (i % 2 === 0) {
+                    div.style.backgroundColor = 'var(--eu-blue)';
+                    div.style.color = 'var(--white)';
+                } else {
+                    div.style.backgroundColor = 'var(--eu-yellow)';
+                    div.style.color = 'var(--bg-dark)';
+                }
+                rosco.appendChild(div);
+            });
+        }
+
+        function toggleScreen(hide, show) {
+            sounds.click();
+            document.getElementById(hide).style.display = 'none';
+            document.getElementById(show).style.display = 'flex';
+        }
+
+        function resetGameValues() {
+            currentIndex = 0;
+            score = 0;
+            mistakes = 0;
+            document.getElementById('answer-input').value = "";
+        }
+
+        function startGame() {
+            document.getElementById('start-screen').style.display = 'none';
+            document.getElementById('game-screen').style.display = 'flex';
+            initRosco();
+            showQuestion();
+            startBgMusic();
+        }
+
+        function abandonGame() {
+            clearInterval(timerInterval);
+            stopBgMusic();
+            resetGameValues();
+            toggleScreen('game-screen', 'start-screen');
+        }
+
+        function exitToMenu(currentScreenId) {
+            resetGameValues();
+            toggleScreen(currentScreenId, 'start-screen');
+        }
+
+        function showQuestion() {
+            if (currentIndex >= questions.length) {
+                endGame();
+                return;
+            }
+
+            const q = questions[currentIndex];
+            document.getElementById('letter-indicator').innerText = `${q.mode} LA "${q.l}"`;
+            document.getElementById('question-display').innerText = q.p;
+            
+            document.querySelectorAll('.letter').forEach(l => l.classList.remove('active-letter'));
+            document.getElementById(`letter-${currentIndex}`).classList.add('active-letter');
+
+            resetTimer();
+        }
+
+        function resetTimer() {
+            clearInterval(timerInterval);
+            timerVal = 40; // Modificado a 40 segundos
+            document.getElementById('timer').innerText = timerVal;
+            document.getElementById('timer').style.color = 'var(--eu-yellow)';
+            
+            timerInterval = setInterval(() => {
+                timerVal--;
+                document.getElementById('timer').innerText = timerVal;
+                if(timerVal <= 8) document.getElementById('timer').style.color = 'var(--incorrect)';
+                if(timerVal <= 0) {
+                    clearInterval(timerInterval);
+                    handleTimeout();
+                }
+            }, 1000);
+        }
+
+        function handleTimeout() {
+            showFeedback("¡¡TIEMPO!!", "var(--incorrect)");
+            sounds.timeout();
+            markLetter(false);
+            setTimeout(nextQuestion, 1600);
+        }
+
+        function checkAnswer() {
+            const inputEl = document.getElementById('answer-input');
+            const userAns = inputEl.value.trim().toUpperCase();
+            const correctAns = questions[currentIndex].a.toUpperCase();
+            
+            const normalize = (str) => str.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+
+            if (normalize(userAns) === normalize(correctAns)) {
+                score++;
+                showFeedback("CORRECTO", "var(--correct)");
+                sounds.correct();
+                markLetter(true);
+            } else {
+                mistakes++;
+                showFeedback("INCORRECTO", "var(--incorrect)");
+                sounds.incorrect();
+                document.body.classList.add('shake');
+                setTimeout(() => document.body.classList.remove('shake'), 500);
+                markLetter(false);
+            }
+            
+            inputEl.value = "";
+            clearInterval(timerInterval);
+            setTimeout(nextQuestion, 1600);
+        }
+
+        function markLetter(isCorrect) {
+            const el = document.getElementById(`letter-${currentIndex}`);
+            if(el) {
+                el.style.backgroundColor = isCorrect ? 'var(--correct)' : 'var(--incorrect)';
+                el.style.color = 'white';
+                el.style.boxShadow = `0 0 15px ${isCorrect ? 'var(--correct)' : 'var(--incorrect)'}`;
+            }
+        }
+
+        function nextQuestion() {
+            currentIndex++;
+            showQuestion();
+        }
+
+        function showFeedback(text, color) {
+            const fb = document.getElementById('feedback');
+            fb.innerText = text;
+            fb.style.color = color;
+            fb.style.display = 'block';
+            setTimeout(() => fb.style.display = 'none', 1500);
+        }
+
+        function endGame() {
+            clearInterval(timerInterval);
+            stopBgMusic();
+            
+            // Si acertó todas (27 letras en total)
+            if (score === questions.length) {
+                toggleScreen('game-screen', 'victory-screen');
+            } else {
+                // Final regular con estadísticas si ha fallado alguna
+                toggleScreen('game-screen', 'final-screen');
+                const percent = Math.round((score / questions.length) * 100);
+                document.getElementById('results-data').innerHTML = `
+                    <p>Puntuación Final: <b>${score} / ${questions.length}</b></p>
+                    <p>Respuestas Correctas: <span style="color:var(--correct); font-weight:bold;">${score}</span></p>
+                    <p>Respuestas Incorrectas o Fuera de Tiempo: <span style="color:var(--incorrect); font-weight:bold;">${mistakes}</span></p>
+                    <p>Porcentaje de Acierto: <b>${percent}%</b></p>
+                `;
+            }
+        }
+
+        document.getElementById('answer-input').addEventListener('keypress', (e) => {
+            if(e.key === 'Enter') checkAnswer();
+        });
+
+        function toggleMusic() {
+            musicEnabled = !musicEnabled;
+            document.getElementById('music-btn').innerText = musicEnabled ? 'ON' : 'OFF';
+            if(!musicEnabled) stopBgMusic(); else startBgMusic();
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('sound-btn').innerText = soundEnabled ? 'ON' : 'OFF';
+        }
+    </script>
+
+    <script src="https://cdn.jsdelivr.net/particles.js/2.0.0/particles.min.js"></script>
+    <script>
+        particlesJS("particles-js", {
+            "particles": {
+                "number": { "value": 70, "density": { "enable": true, "value_area": 800 } },
+                "color": { "value": "#FFCC00" },
+                "shape": { "type": "star" },
+                "opacity": { "value": 0.4 },
+                "size": { "value": 3 },
+                "line_linked": { "enable": false },
+                "move": { "enable": true, "speed": 0.8, "direction": "none", "random": true, "straight": false, "out_mode": "out" }
+            }
+        });
+    </script>
+</body>
+</html>
